@@ -77,6 +77,7 @@ nanogpt-acp [--mode all|subscription|paid] [--base-url <url>] [--model <id>]
 | `NANOGPT_ENDPOINT_MODE` | `all` (default), `subscription`, or `paid` |
 | `NANOGPT_BASE_URL` | Optional custom NanoGPT origin or `/api/.../v1` base URL |
 | `NANOGPT_DEFAULT_MODEL` | Optional default model ID (e.g. `deepseek/deepseek-v3.2`) |
+| `NANOGPT_PINNED_MODELS` | Optional comma-separated model IDs to pin at the top of the model picker |
 | `NANOGPT_ACP_CONFIG_DIR` | Override config & session storage directory (default: `~/.config/nanogpt-acp`) |
 
 ## License

@@ -9,6 +9,7 @@ export interface StoredNanoGptConfig {
   readonly endpointMode?: NanoGptEndpointMode;
   readonly baseUrl?: string;
   readonly defaultModel?: string;
+  readonly pinnedModels?: ReadonlyArray<string>;
 }
 
 export interface ResolvedNanoGptConfig {
@@ -16,6 +17,7 @@ export interface ResolvedNanoGptConfig {
   readonly endpointMode: NanoGptEndpointMode;
   readonly baseUrl: string;
   readonly defaultModel?: string;
+  readonly pinnedModels: ReadonlyArray<string>;
   readonly source: "env" | "file" | "none";
 }
 
@@ -70,6 +72,13 @@ export async function readStoredConfig(
       ...(typeof record["defaultModel"] === "string" && record["defaultModel"].trim().length > 0
         ? { defaultModel: record["defaultModel"].trim() }
         : {}),
+      ...(Array.isArray(record["pinnedModels"])
+        ? {
+            pinnedModels: record["pinnedModels"]
+              .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+              .map((v) => v.trim()),
+          }
+        : {}),
     };
   } catch {
     return {};
@@ -83,11 +92,14 @@ export async function saveStoredConfig(
   const dir = getConfigDir(env);
   const filePath = getConfigFilePath(env);
   await fs.mkdir(dir, { recursive: true, mode: 0o700 });
-  const cleaned: Record<string, string> = {};
+  const cleaned: Record<string, unknown> = {};
   if (config.apiKey?.trim()) cleaned["apiKey"] = config.apiKey.trim();
   if (config.endpointMode) cleaned["endpointMode"] = config.endpointMode;
   if (config.baseUrl?.trim()) cleaned["baseUrl"] = config.baseUrl.trim();
   if (config.defaultModel?.trim()) cleaned["defaultModel"] = config.defaultModel.trim();
+  if (config.pinnedModels && config.pinnedModels.length > 0) {
+    cleaned["pinnedModels"] = config.pinnedModels.map((m) => m.trim()).filter(Boolean);
+  }
   await fs.writeFile(filePath, `${JSON.stringify(cleaned, null, 2)}\n`, {
     encoding: "utf8",
     mode: 0o600,
@@ -115,6 +127,7 @@ export async function resolveConfig(options?: {
   readonly cliMode?: NanoGptEndpointMode;
   readonly cliBaseUrl?: string;
   readonly cliModel?: string;
+  readonly cliPinnedModels?: ReadonlyArray<string>;
 }): Promise<ResolvedNanoGptConfig> {
   const env = options?.env ?? process.env;
   const stored = await readStoredConfig(env);
@@ -144,11 +157,24 @@ export async function resolveConfig(options?: {
     stored.defaultModel?.trim() ||
     undefined;
 
+  const envPinned = (env["NANOGPT_PINNED_MODELS"] ?? "")
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
+  const pinnedModels = [
+    ...new Set([
+      ...(options?.cliPinnedModels ?? []),
+      ...envPinned,
+      ...(stored.pinnedModels ?? []),
+    ]),
+  ];
+
   return {
     apiKey,
     endpointMode,
     baseUrl,
     ...(defaultModel ? { defaultModel } : {}),
+    pinnedModels,
     source,
   };
 }

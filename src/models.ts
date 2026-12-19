@@ -270,12 +270,66 @@ export function buildSessionConfigOptions(input: {
 
 const PREFERRED_DEFAULTS = [
   "anthropic/claude-sonnet-4.6",
+  "anthropic/claude-opus-4.6",
   "openai/gpt-5.2",
+  "moonshotai/kimi-k3.1-pro",
   "deepseek/deepseek-v3.2-thinking",
   "deepseek/deepseek-v3.2",
   "anthropic/claude-sonnet-4-5",
   "openai/gpt-4o",
 ];
+
+const PREFERRED_PREFIXES = [
+  "anthropic/claude-",
+  "openai/gpt-5",
+  "openai/o3",
+  "openai/o4",
+  "google/gemini-2.5",
+  "google/gemini-3",
+  "google/gemini-4",
+];
+
+/**
+ * Ranks catalog models so pinned, flagship, and newest tool-capable models appear first.
+ * This also ensures key models stay within clients that cap advertised model lists (e.g. 256).
+ */
+export function sortCatalogModels(
+  models: ReadonlyArray<NanoGptCatalogModel>,
+  options?: {
+    readonly pinnedModels?: ReadonlyArray<string>;
+    readonly defaultModel?: string;
+  },
+): ReadonlyArray<NanoGptCatalogModel> {
+  const pinnedOrder = new Map<string, number>();
+  let idx = 0;
+  for (const id of options?.pinnedModels ?? []) {
+    if (!pinnedOrder.has(id)) pinnedOrder.set(id, idx++);
+  }
+  if (options?.defaultModel && !pinnedOrder.has(options.defaultModel)) {
+    pinnedOrder.set(options.defaultModel, idx++);
+  }
+
+  const preferredOrder = new Map<string, number>(PREFERRED_DEFAULTS.map((id, i) => [id, i]));
+
+  const rankOf = (model: NanoGptCatalogModel): number => {
+    const pinned = pinnedOrder.get(model.id);
+    if (pinned !== undefined) return pinned;
+    const preferred = preferredOrder.get(model.id);
+    if (preferred !== undefined) return 1_000 + preferred;
+    if (PREFERRED_PREFIXES.some((prefix) => model.id.startsWith(prefix))) {
+      return modelSupportsTools(model) ? 2_000 : 4_000;
+    }
+    return modelSupportsTools(model) ? 3_000 : 5_000;
+  };
+
+  return [...models].sort((a, b) => {
+    const rankDiff = rankOf(a) - rankOf(b);
+    if (rankDiff !== 0) return rankDiff;
+    const createdDiff = (b.created ?? 0) - (a.created ?? 0);
+    if (createdDiff !== 0) return createdDiff;
+    return a.id.localeCompare(b.id);
+  });
+}
 
 export function pickDefaultModelId(
   models: ReadonlyArray<NanoGptCatalogModel>,

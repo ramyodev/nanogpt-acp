@@ -33,6 +33,7 @@ export interface NanoGptCatalogModel {
   readonly name?: string | null;
   readonly description?: string | null;
   readonly owned_by?: string | null;
+  readonly created?: number | null;
   readonly available?: boolean | null;
   readonly context_length?: number | null;
   readonly max_output_tokens?: number | null;

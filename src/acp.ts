@@ -36,6 +36,7 @@ import {
   modelSupportsVision,
   pickDefaultModelId,
   resolveRequestModel,
+  sortCatalogModels,
   toAcpModelInfo,
   type NanoGptWebSearchMode,
 } from "./models.js";
@@ -68,6 +69,7 @@ export interface AcpServerOptions {
   readonly cliMode?: NanoGptEndpointMode;
   readonly cliBaseUrl?: string;
   readonly cliModel?: string;
+  readonly cliPinnedModels?: ReadonlyArray<string>;
 }
 
 interface JsonRpcRequest {
@@ -204,6 +206,7 @@ export class NanoGptAcpServer {
   private readonly cliMode?: NanoGptEndpointMode;
   private readonly cliBaseUrl?: string;
   private readonly cliModel?: string;
+  private readonly cliPinnedModels?: ReadonlyArray<string>;
 
   private readonly sessions = new Map<string, ActiveSession>();
   private readonly catalogCache = new Map<string, CatalogCacheEntry>();
@@ -220,6 +223,7 @@ export class NanoGptAcpServer {
     this.cliMode = options?.cliMode;
     this.cliBaseUrl = options?.cliBaseUrl;
     this.cliModel = options?.cliModel;
+    this.cliPinnedModels = options?.cliPinnedModels;
   }
 
   private writeLine(message: Record<string, unknown>): void {
@@ -289,6 +293,7 @@ export class NanoGptAcpServer {
       cliMode: this.cliMode,
       cliBaseUrl: this.cliBaseUrl,
       cliModel: this.cliModel,
+      cliPinnedModels: this.cliPinnedModels,
     });
   }
 
@@ -303,7 +308,11 @@ export class NanoGptAcpServer {
     if (!forceRefresh && cached && Date.now() - cached.fetchedAt < CATALOG_CACHE_TTL_MS) {
       return cached.models;
     }
-    const models = await fetchModels({ endpoints, apiKey: config.apiKey });
+    const rawModels = await fetchModels({ endpoints, apiKey: config.apiKey });
+    const models = sortCatalogModels(rawModels, {
+      pinnedModels: config.pinnedModels,
+      defaultModel: config.defaultModel,
+    });
     this.catalogCache.set(cacheKey, { models, fetchedAt: Date.now() });
     return models;
   }

@@ -19,7 +19,7 @@ function printHelp(): void {
       `nanogpt-acp v${AGENT_VERSION} — ACP coding agent for NanoGPT (https://nano-gpt.com)`,
       "",
       "Usage:",
-      "  nanogpt-acp [serve] [--mode all|subscription|paid] [--base-url <url>] [--model <id>]",
+      "  nanogpt-acp [serve] [--mode all|subscription|paid] [--base-url <url>] [--model <id>] [--pin <id>]",
       "  nanogpt-acp login      Interactive setup for API key & catalog mode",
       "  nanogpt-acp logout     Remove saved credentials",
       "  nanogpt-acp status     Check credentials, model count, balance, and subscription quota",
@@ -30,6 +30,7 @@ function printHelp(): void {
       "  NANOGPT_ENDPOINT_MODE  all | subscription | paid (default: all)",
       "  NANOGPT_BASE_URL       Optional custom origin or API base URL",
       "  NANOGPT_DEFAULT_MODEL  Optional default model ID",
+      "  NANOGPT_PINNED_MODELS  Comma-separated model IDs to pin at the top of the picker",
       "",
     ].join("\n"),
   );
@@ -40,6 +41,7 @@ function parseFlags(args: ReadonlyArray<string>): {
   readonly mode?: NanoGptEndpointMode;
   readonly baseUrl?: string;
   readonly model?: string;
+  readonly pinnedModels: ReadonlyArray<string>;
   readonly help: boolean;
   readonly version: boolean;
 } {
@@ -47,6 +49,7 @@ function parseFlags(args: ReadonlyArray<string>): {
   let mode: NanoGptEndpointMode | undefined;
   let baseUrl: string | undefined;
   let model: string | undefined;
+  const pinnedModels: Array<string> = [];
   let help = false;
   let version = false;
 
@@ -66,12 +69,14 @@ function parseFlags(args: ReadonlyArray<string>): {
       baseUrl = args[++i]!.trim();
     } else if (arg === "--model" && args[i + 1]) {
       model = args[++i]!.trim();
+    } else if (arg === "--pin" && args[i + 1]) {
+      pinnedModels.push(args[++i]!.trim());
     } else if (!arg.startsWith("-") && command === "serve") {
       command = arg;
     }
   }
 
-  return { command, mode, baseUrl, model, help, version };
+  return { command, mode, baseUrl, model, pinnedModels, help, version };
 }
 
 async function runLogin(): Promise<void> {
@@ -188,6 +193,7 @@ async function main(): Promise<void> {
         cliMode: flags.mode,
         cliBaseUrl: flags.baseUrl,
         cliModel: flags.model,
+        cliPinnedModels: flags.pinnedModels,
       });
       await server.run();
       return;
