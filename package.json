@@ -1,0 +1,48 @@
+{
+  "name": "nanogpt-acp",
+  "version": "0.1.0",
+  "description": "ACP (Agent Client Protocol) coding agent for NanoGPT (nano-gpt.com) — use all 580+ NanoGPT models in T3 Code and any ACP client.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "nanogpt-acp": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/acp.d.ts",
+      "import": "./dist/acp.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && chmod +x dist/cli.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "prepare": "npm run build"
+  },
+  "keywords": [
+    "acp",
+    "agent-client-protocol",
+    "nanogpt",
+    "nano-gpt",
+    "t3-code",
+    "ai",
+    "coding-agent"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ramyodev/nanogpt-acp.git"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.2"
+  }
+}
